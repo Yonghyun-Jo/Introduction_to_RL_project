@@ -1,0 +1,23 @@
+% Contact force estimation accuracy table (latent estimate vs. simulator ground truth)
+% 사용법: experiments.tex에서 원하는 위치에 \input{tables/tab_cf_estimation} 로 삽입.
+% 셀의 "--" 는 placeholder. 측정 후 값으로 교체할 것.
+%   RMSE [N]      : 추정 F_z 와 ground-truth F_z 의 RMSE
+%   nRMSE [%mg]   : RMSE / mg * 100  (mg = 591 N)  -- 체중 대비 상대 오차
+%   Corr. R       : 추정값과 GT 의 Pearson 상관계수
+% (예시 형식)  Current F_z & 142 & 24.0 & 0.93 \\
+\begin{table}[t]
+\caption{Contact force estimation accuracy: latent estimate vs.\ simulator
+  ground truth, evaluated over disturbed walking.}
+\label{tab:cf_estimation}
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+Estimation target & RMSE [N] & nRMSE [\%\,$mg$] & Corr.\ $R$ \\
+\midrule
+Current $F_z$              & -- & -- & -- \\
+Near-future (100\,ms)      & -- & -- & -- \\
+Far-future (100--200\,ms)  & -- & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,22 @@
+% 1. Introduction
+% \begin{figure*} [t]
+%   \centering
+%   \includegraphics[width=0.9\textwidth]{figures/push_img.png}
+%   \caption{Push recovery sequence of the P73 Walker. From initial posture~(1), an external push displaces the robot~(2--3), which responds with a corrective step. At foot contact~(4), the virtual spring mechanism induces compliant knee flexion to absorb the impact. The robot recovers balance~(5) without force sensors or mechanical compliance.}
+%   \label{fig:push_recovery}
+% \end{figure*}
+
+Humanoid robots have attracted increasing attention as versatile platforms capable of performing a wide range of tasks in human-centered environments without requiring modifications to existing infrastructure. Recent advances in reinforcement learning (RL) have significantly accelerated the development of bipedal locomotion by enabling efficient policy training through massively parallel simulation environments~\cite{rudin2022learning}.
+
+Despite these successes, existing RL-based locomotion studies have primarily focused on velocity tracking and terrain adaptation, while the mitigation of landing impacts, which may compromise both robot stability and hardware longevity, has received comparatively less attention. Motivated by these limitations, several approaches have been proposed to mitigate landing impacts without directly measuring contact forces. Denoising World Model Learning (DWL)~\cite{gu2024dwl} reduces landing velocity by prescribing swing-foot trajectories using fifth-order polynomials, while QuietWalk~\cite{watanabe2025quietwalking} indirectly mitigates landing impacts through a foot contact velocity penalty. However, these methods do not explicitly anticipate the magnitude of an upcoming impact before contact occurs.
+Consequently, when a foot reaches the ground earlier than expected due to disturbances or unexpected obstacles, the swing motion may not be decelerated sufficiently prior to contact, allowing large impact forces to be transmitted to the robot.
+
+In this project, we propose a contact-aware reinforcement learning framework that estimates foot ground contact forces during locomotion without force/torque sensors and directly incorporates the estimated forces into policy learning to mitigate landing impacts.
+
+The main contributions of this project are summarized as follows:
+
+\begin{enumerate}[nosep]
+    \item We estimate current and future foot ground contact forces using only proprioceptive histories, without force/torque sensors.
+    \item We introduce a virtual spring reward based on the estimated contact force to encourage proactive compliant locomotion.
+    \item Experiments under external disturbances show that the proposed framework reduces peak contact forces and loading rates, while latent ablations confirm the use of contact force information.
+\end{enumerate}

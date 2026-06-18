@@ -1,0 +1,212 @@
+% 4. Experiments
+
+In this section, we validate the effectiveness of the proposed framework.
+We first describe the experimental setup and the baseline policies, and then
+quantitatively evaluate whether the history encoder can estimate the current and
+near-future foot contact forces from proprioceptive history alone.
+We next verify that, under disturbances, the estimated contact forces together with
+the virtual spring reward translate into a measurable suppression of the actual
+contact forces, and we confirm through a latent ablation analysis that the policy
+indeed exploits the contact force estimates.
+Finally, we report the transfer of the learned policy to the real robot.
+
+\subsection{Experimental Setup}
+
+\subsubsection{Robot Platform}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/robot_image.png}
+  \caption{Experimental humanoid robot. (a) Overall robot with 13 actuated joints (12 lower-body + 1 waist). (b) Four-bar linkage structure of the knee and ankle joints.}
+  \label{fig:robot}
+\end{figure}
+The humanoid robot used in our experiments (\figref{fig:robot}) is a bipedal walking
+robot with 13 actuated joints in total, comprising 12 lower-body joints and one waist
+joint. The learned policy controls the 12 lower-body joints, while the waist joint is
+held fixed at its initial posture. The robot weighs approximately 60\,kg and stands
+150\,cm tall. The knee and ankle joints employ a four-bar linkage parallel mechanism,
+which makes the relationship between motor torque and joint torque vary nonlinearly
+with the joint angle.
+
+
+\subsubsection{Simulation Environment}
+
+The simulation environment for training the proposed policy is built in
+IsaacLab~\cite{mittal2023orbit}. Training is carried out across 4,096 parallel
+environments, and the policy is trained with Proximal Policy Optimization
+(PPO)~\cite{schulman2017ppo} at a control frequency of 50\,Hz. To ensure that the
+policy trained in simulation can cover the dynamics gap of the real robot, we apply
+domain randomization (DR); the randomized parameter ranges are summarized in
+\tabref{tab:domain_rand}. 
+% Because the actuator model already incorporates an
+% LSTM-based actuator network that captures the real actuator dynamics, the motor
+% strength is randomized only conservatively, within $\pm 5\%$. All experiments in this
+% project are conducted in the simulation environment with this actuator model applied.
+
+\subsubsection{Compared Policies}
+
+We compare the following four policies. Apart from the contact force estimation and
+the associated reward design, the network architecture and training configuration are
+identical across all policies.
+
+\begin{itemize}[nosep]
+  \item \textbf{No-Est}: a baseline trained without contact force estimation or the
+  associated reward.
+  \item \textbf{Vel-Track}: a baseline that applies the swing-trajectory velocity-tracking
+  reward of DWL~\cite{gu2024dwl}. It does not estimate contact force and instead
+  regulates contact force indirectly through swing-trajectory tracking.
+  \item \textbf{CF-Est (curr)}: an ablation that estimates only the current contact force,
+  with the future-force auxiliary loss removed. The virtual spring reward is applied
+  identically, so that the causal contribution of the future prediction is isolated.
+  \item \textbf{CF-Est (Ours)}: the proposed policy with contact force estimation and the
+  virtual spring reward. It estimates the current and future contact forces from the
+  latent vector $z_{t,3:8}$ and uses the virtual spring reward.
+\end{itemize}
+
+% ============================================================
+\subsection{Contact Force Estimation Accuracy}
+\label{sec:exp_force_accuracy}
+% ============================================================
+
+In this subsection, we verify whether the history encoder of the proposed framework
+can estimate the current foot ground contact force and predict the near- and far-future
+contact forces using proprioceptive history alone. To this end, we run 0.3\,m/s
+straight-line walking on flat ground for 60\,s across 64 parallel environments and
+compare the current ($t$), near-future ($t{+}20$--$100$\,ms), and far-future
+($t{+}120$--$200$\,ms) vertical contact forces output by the latent vector $z_{t,3:8}$
+against the ground-truth contact forces from the simulator.
+
+
+\begin{table}[t]
+\caption{Contact force estimation accuracy across prediction horizons:
+current ($t$), near future ($t{+}20$--$100$ ms), and far future ($t{+}120$--$200$ ms).
+The estimated vertical contact force is compared with the ground truth.}
+\label{tab:force_accuracy}
+\centering
+\small
+\input{tables/tab_force_estimation_accuracy}
+\end{table}
+
+The contact force tracking results are presented in \tabref{tab:force_accuracy} and
+\figref{fig:force_accuracy}. We evaluate the estimation accuracy using the root mean
+square error (RMSE), the mean absolute error (MAE), and the coefficient of
+determination ($R^2$). At all three horizons---current, near future, and far
+future---the estimator achieves $R^2 \ge 0.92$, confirming that the latent vector
+$z_{t,3:8}$ accurately reflects the variation of the ground-truth contact force.
+The accuracy of the future-force estimation decreases as the prediction horizon grows,
+because a future contact force inferred solely from current and past observation history
+becomes increasingly uncertain with temporal distance (near $R^2{=}0.96 \to$ far
+$R^2{=}0.93$). The slightly lower $R^2$ at the current horizon ($R^2{=}0.94$) compared
+with the near-future horizon arises because the instantaneous contact force at the
+current step is highly variable, containing high-frequency peaks from landing impact
+(up to about 5.5\,kN), whereas the near- and far-future targets are smoothed by a
+5-step average and are therefore relatively easier to estimate. The estimation RMSE
+ranges from 47 to 63\,N, which corresponds to 8--11\% of the nominal single-support
+load (about 591\,N). This confirms that the proposed estimator recovers the contact
+force with sufficient accuracy. This supports the reliability of the future contact force estimates used for preemptive compliant landing in Section 2.3.
+
+
+% ============================================================
+\subsection{Contact Force Comparison under Disturbances}}
+% ============================================================
+In this subsection, we verify whether the estimated contact force, combined with the
+virtual spring reward, can induce foot ground impact mitigation under disturbances.
+To emulate realistic operating scenarios, we apply periodic disturbances during long,
+continuous walking and compare the resulting statistical distributions of the
+foot ground contact force.
+
+
+\subsubsection{Experimental Design}
+
+We evaluate the four policies under identical simulation conditions. A 0.3\,m/s forward
+command is issued on flat ground, and the disturbance protocol is summarized in
+\tabref{tab:eval_protocol}. We combine the four directions ($\pm x$, $\pm y$) with the
+two magnitudes (30\,N, 60\,N) and repeat each combination five times, applying the same
+disturbance sequence to every policy (40 pushes in total, at 10\,s intervals, each
+lasting 1.0\,s) so that the number and conditions of the disturbances are controlled.
+By applying disturbances of various directions and magnitudes during continuous walking,
+we jointly analyze the contact force distribution over the entire walking sequence and
+the transient response, which repeated trials of a single disturbance condition cannot
+capture.
+
+
+\subsubsection{Evaluation Metrics}
+
+We use the following metrics for the contact force distribution analysis:
+\begin{itemize}[nosep]
+  \item \textbf{Standard deviation (Std)}: the consistency of the contact force response.
+    A smaller value indicates less step-to-step variation in the contact force.
+  \item \textbf{Distribution percentiles (P95, P99, Max)}: these capture the upper extreme
+    of the contact force distribution. Larger values indicate rare but large impacts, and
+    they are the key metrics from a hardware-protection standpoint.
+  \item \textbf{Loading rate} $\dot{F}_z = dF_z/dt$: the time rate of change of the contact
+    force, which directly reflects the magnitude of impulsive loads.
+\end{itemize}
+
+\subsubsection{Results and Analysis}
+
+% Auto-generated — python3 data/generate_all.py 실행 시 자동 업데이트
+\begin{table}[t]
+\caption{Contact force distribution statistics under the disturbance protocol. Best results in bold.}
+\label{tab:contact_force_stats}
+\centering
+\small
+\input{tables/tab_contact_force_stats}
+\end{table}
+
+
+\tabref{tab:contact_force_stats} and \figref{fig:loading_rate} present the contact force
+comparison of the four policies.
+
+\paragraph{Invariance of the mean contact force}
+The mean of the measured vertical contact force lies within 0.05\% of the body weight
+(about 60\,kg, 591\,N) for all four policies. This is expected, since the average ground
+reaction force must offset gravity during nominal walking, and no meaningful difference
+across policies is likely to arise. The similarity of the mean contact force therefore
+suggests that introducing the contact force-related rewards preserves the basic dynamic
+characteristics of nominal walking.
+
+\paragraph{Peak and variability of the contact force.}
+The peak contact force is lowest for CF-Est~(Ours) at 3,225\,N, compared with No-Est
+(5,112\,N), Vel-Track (4,613\,N), and CF-Est~(curr) (4,050\,N)---a reduction of about
+36.9\% relative to No-Est and about 20.4\% relative to CF-Est~(curr). CF-Est~(curr), which
+estimates only the current contact force, achieves only a 20.8\% reduction relative to
+No-Est, showing that future contact force prediction is important for suppressing the
+peak contact force. The standard deviation of the contact force is also lowest for
+CF-Est~(Ours) at 110\,N, compared with No-Est (133\,N), Vel-Track (153\,N), and
+CF-Est~(curr) (141\,N), indicating the most consistent contact force response.
+In particular, Vel-Track shows a wider distribution than No-Est, suggesting that velocity tracking constrains the swing trajectory and hinders compliant landing after disturbances.
+
+\paragraph{Loading-rate suppression}
+
+In \figref{fig:loading_rate}, the loading rate $\dot{F}_z$ of CF-Est~(Ours) is the lowest
+across the metrics (at P95, 14\,kN/s versus 18 for No-Est, 28 for Vel-Track, and 18 for
+CF-Est~(curr), corresponding to reductions of 22\%, 50\%, and 22\%, respectively).
+CF-Est~(curr) remains at a level similar to No-Est, showing that the current contact force
+alone is limited in suppressing the loading rate. Given that the mean contact force is
+identical to the body weight, a lower loading rate means that the same impulse is delivered
+more gradually over a longer time, which is consistent with the mechanism by which the
+virtual spring suppresses abrupt changes in the impact force. CF-Est~(Ours) is also the
+lowest in P95 and in the maximum value.
+
+\paragraph{Discussion}
+The mechanism by which CF-Est~(Ours) suppresses excessive contact force is explained by the
+combination of the virtual spring reward and the future contact force estimation. Because
+the latent vector $z_{t,3:8}$ of the history encoder predicts the contact force 20--200\,ms
+ahead together with the current contact force, the actor induces knee flexion before
+touchdown and thereby distributes the impact. CF-Est~(curr), which estimates only the
+current contact force without future prediction, reduces the peak contact force relative to
+No-Est but keeps the loading rate (P95) at the same level. This suggests that the preemptive
+compliant behavior depends on future prediction.
+
+% ============================================================
+\subsection{Real-Robot Transfer}
+% ============================================================
+
+We transfer the learned CF-Est~(Ours) policy to the real humanoid robot
+(\figref{fig:robot}) zero-shot, without any fine-tuning or calibration. The policy walks
+stably on the real robot, and as shown in \figref{fig:push_recovery}, it recovers balance
+under applied disturbances while exhibiting the compliant knee flexion learned through the
+virtual spring reward. This qualitatively demonstrates that the contact force-aware
+compliant walking policy trained in simulation transfers to the real hardware without
+additional training.

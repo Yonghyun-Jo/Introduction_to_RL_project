@@ -1,0 +1,93 @@
+# Saliency Analysis Experiment
+# Integrated Gradients로 latent 카테고리별 action attribution 정량화
+# 참고: Wang et al., "Toward Understanding Key Estimation..." (IROS 2024)
+#
+# 데이터 수집: IsaacLab + PyTorch (MuJoCo CSV로는 불가)
+#   scripts/tools/saliency_analysis/run_saliency.py 실행 → CSV/JSON 출력
+#   결과를 이 폴더로 복사 후 python3 data/generate_all.py saliency 실행
+
+experiment:
+  name: saliency_analysis
+  title: "Saliency Analysis: Latent Region Importance by Disturbance Level"
+  description: >
+    CF-Est 정책의 latent vector 4개 영역이 action 결정에 미치는 기여도를
+    외란 강도별로 비교하여, contact force estimation이 외란 시 더 중요해지는지 검증
+
+# 분석 대상 정책 (CF-Est만 분석)
+policy:
+  name: "CF-Est (Ours)"
+  # checkpoint: <학습 완료 후 기입>
+
+# Latent vector 카테고리 정의
+latent_categories:
+  - id: vel
+    label: "Velocity"
+    range: [0, 3]
+    color: "#4CAF50"
+    description: "Base linear velocity estimation (vx, vy, yaw_rate)"
+
+  - id: contact_force
+    label: "Contact Force"
+    range: [3, 9]
+    color: "#E53935"
+    description: "Foot GRF estimation (L/R × now/near/far)"
+
+  - id: future
+    label: "Future State"
+    range: [9, 39]
+    color: "#2196F3"
+    description: "Compressed next-step privileged state prediction"
+
+  - id: free
+    label: "Free Latent"
+    range: [39, 64]
+    color: "#9E9E9E"
+    description: "Unsupervised latent (gait pattern, implicit system ID)"
+
+# 비교 조건
+conditions:
+  - id: no_push
+    label: "No Disturbance"
+    push_force_N: 0
+    description: "평지 직진 보행 (0.3 m/s), push 없음"
+
+  - id: weak_push
+    label: "Weak Push (30 N)"
+    push_force_N: 30
+    description: "30N, 1.0s 지속, xy 방향 랜덤"
+
+  - id: strong_push
+    label: "Strong Push (60 N)"
+    push_force_N: 60
+    description: "60N, 1.0s 지속, xy 방향 랜덤"
+
+# Integrated Gradients 파라미터
+ig_params:
+  n_steps: 25              # 보간 step 수 (KeyEstimation 논문과 동일)
+  baseline: "zero"          # baseline input = zero vector
+  action_mode: "inference"  # act_inference() — no sampling noise
+  warmup_steps: 10          # history buffer 채우기
+  n_envs: 64               # 병렬 환경 수 (통계용)
+  episode_length_s: 60      # 조건당 60초 보행
+
+# 데이터 파일 형식
+data_files:
+  timeseries: "saliency_timeseries.csv"   # time, phase, vel, force, future, free
+  summary: "saliency_summary.json"        # 조건별 평균 attribution ratio
+
+# 출력 설정
+output:
+  figures:
+    - saliency_bar_chart.png          # 3개 조건 × 4개 카테고리 stacked bar
+    - saliency_force_sweep.png        # push 크기 vs force attribution (옵션)
+  tables:
+    - tab_saliency.tex                # 조건별 relative importance 테이블
+
+# 데이터 수집 명령어 (참고용)
+# cd /home/piene/isaaclab5.2/isaaclab_walker
+# python scripts/tools/saliency_analysis/run_saliency.py \
+#   --task Walker-Flat-Play --checkpoint <path> --push_force 0
+# python scripts/tools/saliency_analysis/run_saliency.py \
+#   --task Walker-Flat-Play --checkpoint <path> --push_force 30
+# python scripts/tools/saliency_analysis/run_saliency.py \
+#   --task Walker-Flat-Play --checkpoint <path> --push_force 60

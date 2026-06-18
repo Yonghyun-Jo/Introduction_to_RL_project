@@ -1,0 +1,79 @@
+% ============================================================
+% KROS (로봇학회논문지) - IsaacLab Walker 논문
+% ============================================================
+\documentclass[a4paper, twocolumn]{article}
+
+% 공용 KROS 스타일
+\usepackage{kros}  % Overleaf: 프로젝트 내 kros.sty / 로컬: shared/styles/에도 원본 유지
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+% --- 문서 시작 ---
+\begin{document}
+
+% ============================================================
+% 제목부 (1단 배치)
+% s============================================================
+\twocolumn[
+\titleen{Contacts Force Estimation-Guided Reinforcement Learning Framework for Compliant Humanoid Bipedal Walking}
+
+\authoren{Yonghyun Jo, Sanghyuk Park, Richard J. Park, Hyunjun Choi, Sanghwa Hong}
+
+\vspace{6pt}
+\begin{abstract}
+% Abstract: 영문 850-1250자 (공백 포함), 단일 문단 / 현재 1,223자
+% 포함: motivation, contribution, originality, method, lessons, quantitative results
+% 참고문헌 인용 불가
+This project presents a contact force-aware reinforcement learning framework for compliant humanoid bipedal walking.
+The proposed framework estimates foot ground contact forces from proprioceptive history and directly incorporates the estimated force information into policy learning. 
+A history encoder is trained with auxiliary prediction losses to infer the current contact force and contact forces over a short future horizon, while a virtual spring reward encourages compliant landing motions by inducing knee flexion when the estimated contact force exceeds a reference level.
+Through this design, the policy learns to regulate swing foot landing and absorb impact forces during both nominal walking and disturbance recovery, without relying on mechanical compliance or force/torque sensor feedback. 
+In simulation, the framework reduces the maximum foot contact force in both nominal walking and disturbance recovery, and the policy transfers to the real robot zero-shot for stable compliant walking and push recovery.
+Experimental videos can be found at {\urlstyle{same}\url{https://www.youtube.com/watch?v=uU9eGgM5_8w}}.
+
+\end{abstract}
+
+\vspace{12pt}
+] % end of \twocolumn[
+
+\begin{figure*} [t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{figures/push_img.png}
+  \caption{Push recovery sequence of the P73 Walker. From initial posture~(1), an external push displaces the robot~(2--3), which responds with a corrective step. At foot contact~(4), the virtual spring mechanism induces compliant knee flexion to absorb the impact. The robot recovers balance~(5) without force sensors or mechanical compliance.}
+  \label{fig:push_recovery}
+\end{figure*}
+
+% ============================================================
+% 본문
+% ============================================================
+
+\section{Introduction}
+\input{sections/introduction}
+
+\section{Proposed Method}
+\input{sections/method}
+
+\section{Experiments}
+\input{sections/experiments}
+
+\section{Conclusion}
+\input{sections/conclusion}
+
+% ============================================================
+% References
+% ============================================================
+\bibliographystyle{IEEEtran}
+\bibliography{local,references}  % references.bib도 프로젝트 내에 유지
+
+
+\section{Appendix}
+\input{sections/apppendix}
+
+
+% ============================================================
+% 저자 약력
+% ============================================================
+% TODO: 저자 약력 추가
+
+\end{document}

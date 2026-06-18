@@ -1,0 +1,127 @@
+% ============================================================
+% kros.sty - KROS (Journal of Korea Robotics Society) 스타일
+% JKROS 투고 규정에 맞춘 LaTeX 스타일 파일
+% ============================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{kros}[2026/05/11 KROS Journal Style]
+
+% --- 필수 패키지 ---
+\RequirePackage[a4paper, top=2cm, bottom=2cm, left=2.1cm, right=2.1cm, headsep=1.5cm]{geometry}
+\RequirePackage{kotex}           % 한글 지원
+\RequirePackage{times}           % Times New Roman (영문 본문)
+\RequirePackage{graphicx}        % 그림 삽입
+\RequirePackage{amsmath,amssymb} % 수식
+\RequirePackage{booktabs}        % 표 서식
+\RequirePackage{tabularx}        % 가변폭 테이블
+\RequirePackage{caption}         % 캡션 커스터마이징
+\RequirePackage{hyperref}        % 하이퍼링크
+\RequirePackage{cite}            % 참고문헌 [1]-[3] 형태
+\RequirePackage{enumitem}        % 리스트 커스터마이징
+\RequirePackage{fancyhdr}        % 머리말/꼬리말
+\RequirePackage{titlesec}        % 섹션 제목 스타일
+\RequirePackage{abstract}        % Abstract 커스터마이징
+\RequirePackage{multicol}        % 2단 배치 (선택적 사용)
+\RequirePackage{siunitx}         % SI 단위 표기
+
+% --- 페이지 레이아웃 ---
+\setlength{\columnsep}{6mm}      % 2단 간격
+
+% --- 섹션 스타일 ---
+% Section: 11pt 고딕 계열
+\titleformat{\section}
+  {\normalfont\fontsize{11pt}{13pt}\selectfont\bfseries}
+  {\thesection.}{0.5em}{}
+\titlespacing{\section}{0pt}{12pt}{6pt}
+
+% Subsection: 본문과 동일 폰트, bold
+\titleformat{\subsection}
+  {\normalfont\fontsize{9.5pt}{12pt}\selectfont\bfseries}
+  {\thesubsection}{0.5em}{}
+\titlespacing{\subsection}{0pt}{6pt}{0pt}
+
+% Subsubsection
+\titleformat{\subsubsection}
+  {\normalfont\fontsize{9.5pt}{12pt}\selectfont\bfseries}
+  {\thesubsubsection}{0.5em}{}
+\titlespacing{\subsubsection}{0pt}{6pt}{0pt}
+
+% --- 본문 폰트 크기 ---
+\renewcommand{\normalsize}{\fontsize{9.5pt}{12pt}\selectfont}
+
+% --- 캡션 스타일 ---
+% 그림: "Fig. 1. 설명" (하단, 왼쪽 정렬)
+\captionsetup[figure]{
+  labelfont=bf,
+  labelsep=period,
+  name=Fig.,
+  justification=justified,
+  font=small
+}
+
+% 표: "Table 1" (상단), 설명은 가운데 정렬
+\captionsetup[table]{
+  labelfont=bf,
+  labelsep=newline,
+  name=Table,
+  justification=centering,
+  font=small,
+  position=top
+}
+
+% --- Abstract 환경 ---
+\renewcommand{\abstractnamefont}{\normalfont\bfseries\fontsize{8.5pt}{10pt}\selectfont}
+\renewcommand{\abstracttextfont}{\normalfont\fontsize{10pt}{12pt}\selectfont}
+\setlength{\absleftindent}{1cm}
+\setlength{\absrightindent}{1cm}
+
+% --- KROS 제목 명령어 ---
+% 한글 제목
+\newcommand{\titleko}[1]{%
+  \begin{center}
+    {\fontsize{19pt}{23pt}\selectfont\bfseries #1}
+  \end{center}
+}
+
+% 영문 제목
+\newcommand{\titleen}[1]{%
+  \begin{center}
+    {\fontsize{16pt}{19pt}\selectfont\bfseries #1}
+  \end{center}
+}
+
+% 한글 저자명
+\newcommand{\authorko}[1]{%
+  \begin{center}
+    {\fontsize{11pt}{13pt}\selectfont #1}
+  \end{center}
+}
+
+% 영문 저자명
+\newcommand{\authoren}[1]{%
+  \begin{center}
+    {\fontsize{11pt}{13pt}\selectfont #1}
+  \end{center}
+}
+
+% Keywords 환경
+\newcommand{\keywords}[1]{%
+  \vspace{6pt}
+  \noindent\hspace{1cm}{\bfseries\fontsize{8.5pt}{10pt}\selectfont Keywords:}~%
+  {\fontsize{10pt}{12pt}\selectfont #1}
+  \vspace{12pt}
+}
+
+% --- 참조 형식 ---
+% [Fig. 1], [Table 1] 형태 참조용 매크로
+\newcommand{\figref}[1]{[Fig.~\ref{#1}]}
+\newcommand{\tabref}[1]{[Table~\ref{#1}]}
+\newcommand{\eqnref}[1]{식~(\ref{#1})}
+
+% --- 소속 표기 ---
+\newcommand{\affiliation}[1]{%
+  \begin{center}
+    {\fontsize{7.5pt}{9pt}\selectfont\sffamily #1}
+  \end{center}
+}
+
+\endinput

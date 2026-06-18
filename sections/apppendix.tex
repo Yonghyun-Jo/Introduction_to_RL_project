@@ -1,0 +1,294 @@
+% ============================================================
+\appendix
+% ============================================================
+
+\renewcommand{\thetable}{\thesection\arabic{table}}
+\renewcommand{\thefigure}{\thesection\arabic{figure}}
+
+\makeatletter
+\@addtoreset{table}{section}
+\@addtoreset{figure}{section}
+\makeatother
+
+\section{Notations}
+\label{app:notation}
+
+\begin{center}
+\captionof{table}{Notation used in the method section.}
+\label{tab:notation}
+\small
+\begin{tabularx}{\columnwidth}{@{}lX@{}}
+\toprule
+\textbf{Notation} & \textbf{Description} \\
+\midrule
+
+\multicolumn{2}{@{}l}{\textit{Observation and action}} \\
+$\boldsymbol{\omega}_t$ & Angular velocity expressed in the base frame \\
+$\boldsymbol{g}_t$ & Gravity vector projected onto the base frame \\
+$\boldsymbol{v}_t^{cmd}$ & Commanded velocity \\
+$\phi_t$ & Gait phase representing the current point in the periodic walking cycle \\
+$\sin(\phi_t), \cos(\phi_t)$ & Continuous encoding of the gait phase \\
+$\boldsymbol{q}_t$ & Joint positions \\
+$\dot{\boldsymbol{q}}_t$ & Joint velocities \\
+$\boldsymbol{a}_{t-1}$ & Action from the previous timestep \\
+$\boldsymbol{s}_a$ & Action scaling factor \\
+
+\midrule
+\multicolumn{2}{@{}l}{\textit{Training losses and auxiliary targets}} \\
+$\lambda_v$ & Value loss coefficient \\
+$\lambda_e$ & Entropy coefficient \\
+$\lambda_m$ & Mirror loss coefficient \\
+$\boldsymbol{v}_{\text{gt}}$ & Ground-truth base velocity used for auxiliary supervision \\
+$v_x, v_y$ & Ground-truth linear velocities along the base-frame $x$ and $y$ axes \\
+$\omega_z$ & Ground-truth angular velocity around the base-frame $z$ axis \\
+$\boldsymbol{F}_{\text{gt}}$ & Ground-truth vertical contact forces of both feet \\
+$\boldsymbol{F}_L, \boldsymbol{F}_R$ & Ground-truth contact-force targets for the left and right foot \\
+$F_{z,now}^i$ & Current vertical contact force of foot $i$ \\
+$F_{z,near}^i$ & Average vertical contact force of foot $i$ over the near future interval, from $t{+}1$ to $t{+}5$ \\
+$F_{z,far}^i$ & Average vertical contact force of foot $i$ over the far future interval, from $t{+}6$ to $t{+}10$ \\
+$i$ & Foot index, where $i \in \{L, R\}$ \\
+
+\midrule
+\multicolumn{2}{@{}l}{\textit{Virtual spring reward}} \\
+$h_{\text{foot},i}$ & Height of foot $i$ \\
+$h_{\text{base}}$ & Height of the robot base \\
+$F_{z,0}$ & Reference contact force \\
+$m$ & Total mass of the robot \\
+$g$ & Gravitational acceleration \\
+$\alpha$ & Reference force coefficient \\
+$h_{\text{target},i}$ & Target relative height of foot $i$ induced by the virtual spring \\
+$F_{z,i}$ & Current vertical contact force of foot $i$ \\
+$K$ & Virtual spring stiffness \\
+$h_i$ & Current relative height of foot $i$ with respect to the base \\
+$w_{\text{spring}}$ & Weight of the virtual spring reward term \\
+
+\bottomrule
+\end{tabularx}
+\end{center}
+
+
+
+% [3.2 section notations]
+% Here, $\lambda_v$ is the value loss coefficient, $\lambda_e$ is the entropy coefficient, and $\lambda_m$ is the mirror loss coefficient.
+
+% $\boldsymbol{v}_{\text{gt}} = [v_x, v_y, \omega_z]\in \mathbb{R}^3$ denotes the simulation ground truth of the linear velocities along the $x$ and $y$ axes and the angular velocity around the $z$ axis, expressed in the robot base frame.
+% $\boldsymbol{F}_{\text{gt}} = [\boldsymbol{F}_L,\; \boldsymbol{F}_R] \in \mathbb{R}^6$, where $\boldsymbol{F}_i=[F_{z,now}^i\,F_{z,near}^i\,F_{z,far}^i], i=L, R$, denotes the simulation ground truth for the vertical contact forces of both feet.
+% Here, $F_{z,now}^i$ is the current vertical contact force, $F_{z,near}^i$ is the average from $t{+}1$ to $t{+}5$ (20--100\,ms in the future), and $F_{z,far}^i$ is the average from $t{+}6$ to $t{+}10$ (120--200\,ms in the future).
+
+
+
+
+% [3.3 section notations]
+% Here, $h_{\text{foot},i}$ and $h_{\text{base}}$ denote the heights of foot $i$ and the base, respectively.
+% Here, $F_{z,0}$ is the reference contact force, $m$ is the total mass of the robot, $g$ is the gravitational acceleration, and $\alpha\,(<1.0)$ is the reference force coefficient.
+% Here, $h_{\text{target},i}$ denotes the target relative height of foot $i$, $F_{z,i}$ denotes the current vertical contact force, and $K$ denotes the virtual spring stiffness.
+% $h_i$ is the current relative height of foot $i$ with respect to the base, and
+
+\begin{table}[t]
+\caption{Disturbance evaluation protocol, applied identically to all four policies.}
+\label{tab:eval_protocol}
+\centering
+\small
+\begin{tabular}{lc}
+\toprule
+Parameter & Value \\
+\midrule
+Terrain                   & Flat \\
+Command velocity          & $0.3$ m/s (forward) \\
+Push direction            & $\pm x,\ \pm y$ \\
+Push magnitude            & $30,\ 60$ N \\
+Push interval             & $10$ s \\
+Push duration             & $1.0$ s \\
+Repetitions per condition & $5$ \\
+Total pushes              & $40$ \\
+Total walking time        & $400$ s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Reward Function Details}
+\label{app:reward_function}
+
+The overall reward function consists of four categories: velocity tracking, contact-force control, gait pattern, and regularization.
+The function and weight of each term are summarized in Table~\ref{tab:reward_summary}.
+
+For command linear and angular velocity tracking, we apply the exponential-kernel reward commonly used in reinforcement learning for legged robots~\cite{rudin2022learning, gu2024humanoidgym}.
+The contact-force control terms are centered on the virtual spring reward in Sec.~\ref{sec:contact_force_reward} and Eq.~\eqref{eq:virtual_spring}.
+In addition, we include a contact force limit penalty, a foot slip penalty during stance, and a penalty that encourages the sole of the foot to remain parallel to the ground.
+The foot slip penalty is activated only during stance using the contact state indicator $c_i$.
+The gait pattern terms define swing and stance phases based on the gait phase $\phi_t$, with a gait period of $T_{\text{period}} = 0.8\,\mathrm{s}$ and a double-support ratio of 0.20.
+Based on this, contact schedule and air-time rewards are applied to encourage periodic walking patterns.
+During the swing phase, we apply one-sided foot height trajectory tracking based on the fifth-order polynomial height trajectory from DWL~\cite{gu2024dwl}, penalizing only when the actual foot height is lower than the reference trajectory.
+Finally, the regularization terms consist of posture stability, suppression of control input changes, joint torque limits, and an early termination penalty.
+
+
+
+\begin{table}[t]
+\caption{Reward terms summary. Penalties use negative weights.
+  $m$: robot mass, $\phi$: gait phase, $c_i$: foot contact.}
+\label{tab:reward_summary}
+\centering
+\scriptsize
+\begin{tabularx}{\columnwidth}{@{}lX>{\raggedleft\arraybackslash}p{1.2cm}@{}}
+\toprule
+\textbf{Reward} & \textbf{Function} & \textbf{Weight} \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Velocity Tracking}} \\
+Linear vel.  & $\exp(-\|\mathbf{v}_{xy}-\mathbf{v}^{\text{cmd}}_{xy}\|^2/\sigma^2)$ & $3.5$ \\
+Angular vel. & $\exp(-(\omega_z-\omega^{\text{cmd}}_z)^2/\sigma^2)$ & $2.0$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Contact-Force Control (Ours)}} \\
+Virtual spring   & Eq.~\eqref{eq:virtual_spring},\; $K{=}4000,\;\alpha{=}0.9$ & $-2.0$ \\
+Force limit      & $\sum_i(1{-}e^{-e_i^2/\sigma_F^2})$,\; $e_i{=}\max(0,\|\mathbf{F}_i\|{-}1.2mg)$ & $-15$ \\
+Feet slide       & $\sum_i\|\mathbf{v}^{xy}_{\text{foot},i}\|\,c_i$ & $-5.0$ \\
+Ground parallel  & $\sum_i\|(\hat{\mathbf{g}}^{\text{foot}}_i)_{xy}\|^2\,c_i$ & $-15$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Gait \& Swing}} \\
+Contact schedule & $\sum_i\mathbb{1}[c_i = \hat{c}_i(\phi)]$ & $5.0$ \\
+Air time         & $\sum_i t^{\min}_{\text{air},i}\,\mathbb{1}[t^{\max}_{\text{air}}<T_0]$ & $4.0$ \\
+Swing clearance  & $\sum_i\max(h^{\text{ref}}_i{-}h_i,\,0)\,\mathbb{1}[\text{swing}_i]$ & $-80$ \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Regularization}} \\
+Base height       & $\exp(-(h{-}h_{\mathrm{des}})^2/\sigma_h^2)$ & $3.0$ \\
+Flat orientation  & $\|\mathbf{g}^{xy}_t\|^2$ & $-30$ \\
+Vertical vel.     & $v_z^2$ & $-0.3$ \\
+Action rate       & $\|\mathbf{a}_t-\mathbf{a}_{t-1}\|^2$ & $-0.1$ \\
+Joint torques     & $\|\boldsymbol{\tau}\|^2$ & $-10^{-5}$ \\
+Joint accel.      & $\|\ddot{\mathbf{q}}\|^2$ & $-5{\times}10^{-7}$ \\
+Termination       & $\mathbb{1}[\text{terminated}]$ & $-200$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+% ============================================================
+\section{Simulation Actuator Modeling}
+\label{app:actuator_modeling}
+% ============================================================
+
+The difference in actuator dynamics between simulation and the real robot is one of the main bottlenecks when transferring a policy trained in simulation to the real robot.
+Therefore, this study uses an actuator modeling method based on data collected from the real robot, so that the simulated actuators reproduce dynamic responses similar to those of the real actuators~\cite{hwangbo2019actuatornet}.
+
+First, an LSTM-based actuator network is trained to reproduce the nonlinearities caused by the parallel four-bar linkage structure and motor actuators in simulation.
+The bipedal robot used in this project includes parallel four-bar linkage structures at the knees and ankles, which create angle-dependent nonlinear torque transmission between the motor space and the joint space.
+In a simulator approximated with serial joint models, it is difficult to analytically capture both these four-bar linkage transmission characteristics and the non-ideal motor responses.
+Therefore, following the actuator network approach of Hwangbo et al.~\cite{hwangbo2019actuatornet}, we train an independent LSTM network for each joint that takes the history of joint position error and joint velocity as input and predicts the torque response measured from the real robot.
+This allows the joint-space actuator model applied in the simulator to internalize motor friction, communication delay, gearbox nonlinearities, and the angle-dependent torque transmission effects of the four-bar linkage.
+
+In addition, because the trained actuator network is a data-driven approximation of the real torque response, it does not explicitly provide separated physical parameters such as armature inertia, viscous damping, and Coulomb friction.
+Therefore, after integrating the trained actuator network as the actuator model in the simulator, we additionally identify the armature inertia, viscous damping, and Coulomb friction values that best reproduce the real robot's chirp trajectory tracking response, following the methodology of PACE~\cite{bjelonic2025pace}.
+Finally, by using both the data-driven actuator network and the identified physical parameters, we more accurately model the nonlinearities of the parallel four-bar linkage and motor actuation system in simulation.
+
+% ============================================================
+\section{Latent Ablation Analysis}
+\label{sec:exp_ablation}
+% ============================================================
+
+In this subsection, we quantitatively analyze whether the proposed policy (CF-Est) actually
+exploits the foot ground contact-force estimates. We perform an ablation
+analysis~\cite{li2016understanding} that masks specific regions of the latent vector
+$z_t \in \mathbb{R}^{64}$ and measures the resulting change in action.
+
+\subsection{Masking-Based Ablation}
+
+After zero-masking a latent sub-region, we measure its action influence as
+\begin{equation}
+  \Delta a_{mask} = \left\| \pi(o_t, z_t) - \pi(o_t, z_t^{mask}) \right\|_2,
+  \label{eq:zeroout}
+\end{equation}
+where $z_t^{mask}$ denotes the normalized latent vector with the selected sub-region set to zero. A larger $\Delta a_{mask}$ indicates a greater influence on the action.
+
+The analyzed regions are as follows:
+\begin{itemize}[nosep]
+  \item $z_{t,0:2}$: Base velocity estimation
+  \item $z_{t,3:8}$: Contact force estimation
+  \item $z_{t,9:38}$: Future privileged-state encoding
+\end{itemize}
+We collect data by running 0.3\,m/s straight-line walking for 60\,s across 64 parallel
+environments, and we recover the gait phase of each sample from the observed
+$(\sin\phi_t, \cos\phi_t)$ to compute a phase-aligned average.
+
+\subsubsection{Results}
+
+\figref{fig:latent_ablation} presents the per-region action contribution of the latent
+vector as a function of the gait phase.
+
+
+In [Fig. 7] (b), the contribution of the contact-force region peaks at the moment each foot touches down (the swing-to-stance transition, phase $\approx$6\%, 56\%),
+which coincides with the loading interval where the estimated contact force rises steeply.
+The importance then gradually decays through the stance phase even though the contact-force
+magnitude remains high, and drops to its minimum during double support (phase $\approx$50\%,
+95\%). This shows that the policy exploits the contact-force estimate most strongly and
+selectively at the loading moment when the landing impact occurs, in agreement with the
+impact-mitigation objective of this work.
+
+
+\section{Figures}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/mean_reward_baseline_vs_vae.png}
+    \setcounter{figure}{1}
+    \caption{Mean reward comparison between policies trained without VAE and with VAE.}
+    \label{fig:mean_reward_baseline_vs_vae}
+\end{figure}
+\setcounter{figure}{3}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/latent_ablation_gait_phase.png}
+  \caption{Latent ablation analysis across gait phases.
+    (a)~Phase-aligned estimated contact force shows clear left/right alternation.
+    (b)~Contact force region importance ($z_{t,3:8}$, red) peaks at each foot's touchdown
+    (the swing-to-stance transition, phase $\approx$6\%, 56\%), aligning with the steep
+    loading edge of the estimated $F_z$ in~(a), then decays through stance and drops to
+    its minimum during double support.}
+  \label{fig:latent_ablation}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/contact_force_loading_rate.png}
+  \caption{Loading rate $\dot{F}_z = dF_z/dt$ distribution under the disturbance
+    protocol. Each curve is the quantile function of the per-step positive
+    loading rate. CF-Est (Ours, red) is the lowest at every percentile, showing that
+    the proposed policy builds up contact force the most gradually --- the
+    signature of a learned compliant landing.}
+  \label{fig:loading_rate}
+\end{figure}
+
+\begin{table}[t]
+\caption{Domain Randomization Parameters}
+\label{tab:domain_rand}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Parameter & Range & Unit \\
+\midrule
+Ground friction      & $[0.2, 1.4]$     & --  \\
+Link mass scale      & $[0.8, 1.2]$     & --  \\
+Base mass offset     & $[-5, 10]$       & kg  \\
+Base COM offset      & $\pm 0.10$       & m   \\
+Motor strength       & $[0.95, 1.05]$   & --  \\
+Push force (x, y)    & $\pm [30, 60]$   & N   \\
+Push duration        & $1.0$            & s   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/force_estimation_accuracy.png}
+  \caption{Contact force estimation accuracy vs.\ ground truth, by prediction
+    horizon. Each panel is a 2D histogram of estimated vs.\ actual vertical
+    foot force (red dashed: $y=x$). The estimator tracks ground truth closely
+    at all horizons ($R^2 \ge 0.92$); accuracy decreases with prediction
+    distance among the smoothed future targets (near $\to$ far).}
+  \label{fig:force_accuracy}
+\end{figure*}
+
+
+\figref{fig:latent_ablation} presents the per-region action contribution of the latent
+vector as a function of the gait phase.

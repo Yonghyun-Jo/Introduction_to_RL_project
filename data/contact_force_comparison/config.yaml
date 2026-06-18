@@ -1,0 +1,66 @@
+# Contact Force Comparison Experiment
+# 3-policy 접촉력 비교: No-Est vs Vel-Track (DWM) vs CF-Est (Ours)
+#
+# 데이터 교체: 해당 폴더의 contact_force.csv, mujoco.csv 교체 후
+#   python3 data/generate_all.py 실행
+
+experiment:
+  name: contact_force_comparison
+  title: "Contact Force Comparison under Random Disturbances"
+  description: "세 정책의 접촉력 분포 및 peak force 비교"
+
+robot:
+  body_weight_N: 591
+
+# 비교 조건 목록 (순서대로 플롯에 표시)
+conditions:
+  - id: baseline_no_est
+    label: "No-Est"
+    color: "#888888"
+    linestyle: "--"
+    description: "Contact force 추정 및 관련 보상 없이 학습한 baseline"
+    source:  # 원본 데이터 경로 (재수집 시 참고)
+      mujoco: "logs/paper log/mujoco_no_est_curr2.csv"
+      contact_force: "logs/paper log/contact_force_no_est_curr2.csv"
+      plot_dir: "logs/plot/mujoco_no_est_curr2/"
+
+  - id: dwm_velocity_tracking
+    label: "Vel-Track"
+    color: "#2196F3"
+    linestyle: "-."
+    description: "DWL 방식의 foot velocity tracking 보상 적용"
+    source:
+      mujoco: "logs/paper log/mujoco_260518_DWM_basic_curr1.csv"
+      contact_force: "logs/paper log/contact_force_260518_DWM_basic_curr1.csv"
+      plot_dir: "logs/plot/mujoco_DWM_basic_curr1/"
+
+  # Ablation: 현재 Fz만 추정 (future 보조손실 제거)
+  - id: cf_curr_est
+    label: "CF-Est (curr.)"
+    color: "#FB8C00"
+    linestyle: ":"
+    description: "현재 Fz만 추정 (future 보조손실 제거) — ablation"
+    source:
+      mujoco: "logs/mujoco_260605_114520.csv"
+      contact_force: "logs/contact_force_260605_114506.csv"
+
+  - id: future_contact_est
+    label: "CF-Est (Ours)"
+    color: "#E53935"
+    linestyle: "-"
+    description: "Contact force estimation + virtual spring reward (현재+미래 추정, 제안 방법)"
+    source:
+      mujoco: "logs/mujoco_260526_152550future.csv"
+      contact_force: "logs/contact_force_260526_152532future.csv"
+      plot_dir: "logs/plot/mujoco_260526_152550future/"
+
+# 출력 설정
+output:
+  figures:
+    - contact_force_histogram.png
+    - contact_force_peak_boxplot.png
+    - contact_force_comparison.png
+    - contact_force_cdf_tail.png
+  tables:
+    - tab_contact_force_stats.tex
+    - tab_peak_force_stats.tex
