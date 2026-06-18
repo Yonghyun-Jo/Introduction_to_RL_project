@@ -38,6 +38,7 @@ $\boldsymbol{s}_a$ & Action scaling factor \\
 $\lambda_v$ & Value loss coefficient \\
 $\lambda_e$ & Entropy coefficient \\
 $\lambda_m$ & Mirror loss coefficient \\
+$\beta$ & KL regularization weight of the VAE objective \\
 $\boldsymbol{v}_{\text{gt}}$ & Ground-truth base velocity used for auxiliary supervision \\
 $v_x, v_y$ & Ground-truth linear velocities along the base-frame $x$ and $y$ axes \\
 $\omega_z$ & Ground-truth angular velocity around the base-frame $z$ axis \\
@@ -215,7 +216,7 @@ $(\sin\phi_t, \cos\phi_t)$ to compute a phase-aligned average.
 vector as a function of the gait phase.
 
 
-In [Fig. 7] (b), the contribution of the contact-force region peaks at the moment each foot touches down (the swing-to-stance transition, phase $\approx$6\%, 56\%),
+In \figref{fig:latent_ablation}(b), the contribution of the contact-force region peaks at the moment each foot touches down (the swing-to-stance transition, phase $\approx$6\%, 56\%),
 which coincides with the loading interval where the estimated contact force rises steeply.
 The importance then gradually decays through the stance phase even though the contact-force
 magnitude remains high, and drops to its minimum during double support (phase $\approx$50\%,
@@ -288,7 +289,3 @@ Push duration        & $1.0$            & s   \\
     distance among the smoothed future targets (near $\to$ far).}
   \label{fig:force_accuracy}
 \end{figure*}
-
-
-\figref{fig:latent_ablation} presents the per-region action contribution of the latent
-vector as a function of the gait phase.

@@ -38,7 +38,7 @@ The actor outputs an action by combining the latent vector $\boldsymbol{z}_t$ wi
 The critic takes observations containing privileged information as input and estimates the state value; it is used only during simulation.
 
 % VAE추가 ==============================================
-Additionally, this project uses a Variational Autoencoder (VAE) to obtain a compact representation of privileged information during training. The privileged information includes quantities such as friction, mass and CoM (Center of Mass) variations, motor parameters, and external forces, which are available in simulation but are not directly observable on the real robot. The VAE encoder maps this privileged information to a latent distribution, and the decoder is trained to reconstruct the original privileged information from the sampled latent vector. Through this reconstruction objective, the VAE latent space captures key information about environmental conditions and robot dynamics in a compact form. Its latent representation provides a compact target that helps the history encoder learn information related to robot dynamics and external disturbances from proprioceptive history. During deployment, the VAE and privileged information are removed, and the policy operates only with the history encoder and actor using proprioceptive observations.
+Additionally, the framework employs a Variational Autoencoder (VAE) to construct the compact regression target $\bar{\boldsymbol{T}}$ that supervises the $\boldsymbol{z}_{t,9:38}$ region of the history encoder. The VAE encoder, which serves as the target encoder $f_\theta$, compresses the next-step observation $o_{t+1}$---comprising the future proprioceptive observation together with privileged information such as friction, mass and CoM (Center of Mass) variations, motor parameters, and external forces, which are available in simulation but not directly observable on the real robot---into a 30-dimensional latent distribution, and the decoder reconstructs this input from the sampled latent under a standard evidence lower bound (ELBO) objective. Through this reconstruction objective, the VAE latent captures the environmental conditions and robot dynamics in a compact form. The resulting latent is then used as the fixed regression target $\bar{\boldsymbol{T}}$ that the history encoder learns to predict from proprioceptive history alone, as detailed in Section~\ref{sec:loss_and_estimation}. During deployment, the VAE and privileged information are removed, and the policy operates only with the history encoder and actor using proprioceptive observations.
 
 
 
@@ -62,7 +62,7 @@ Finally, $\boldsymbol{z}_{t,39:63}\in\mathbb{R}^{25}$ is defined as a free regio
 
 The overall training loss is defined as follows:
 \begin{equation}
-  \mathcal{L} = \mathcal{L}_{\text{PPO}} + \lambda_v \mathcal{L}_{\text{value}} + \lambda_e \mathcal{L}_{\text{entropy}} + \mathcal{L}_{\text{aux}} + \lambda_m \mathcal{L}_{\text{mirror}}
+  \mathcal{L} = \mathcal{L}_{\text{PPO}} + \lambda_v \mathcal{L}_{\text{value}} + \lambda_e \mathcal{L}_{\text{entropy}} + \mathcal{L}_{\text{aux}} + \mathcal{L}_{\text{VAE}} + \lambda_m \mathcal{L}_{\text{mirror}}
   \label{eq:total_loss}
 \end{equation}
 % Here, $\lambda_v$ is the value loss coefficient, $\lambda_e$ is the entropy coefficient, and $\lambda_m$ is the mirror loss coefficient.
@@ -74,13 +74,20 @@ $\mathcal{L}_{\text{aux}}$ is the auxiliary loss used to train each region of th
   \label{eq:aux_loss}
 \end{equation}
 
-$\bar{\boldsymbol{T}} = f_\theta(o_{t+1})$ denotes the 30-dimensional compressed representation produced by the target encoder from the next-step observation $o_{t+1}$, which includes both future proprioceptive observations and privileged information such as motor strength, armature, and push force.
+$\bar{\boldsymbol{T}} = f_\theta(o_{t+1})$ denotes the 30-dimensional compressed representation produced by the target encoder (the VAE encoder) from the next-step observation $o_{t+1}$, which includes both future proprioceptive observations and privileged information such as motor strength, armature, and push force.
 The output of the target encoder is used as a fixed regression target, and gradients are not propagated to the target encoder during history encoder training.
+Instead, the target encoder (VAE) is trained by its own evidence lower bound objective $\mathcal{L}_{\text{VAE}}$:
+\begin{equation}
+  \mathcal{L}_{\text{VAE}} = \|o_{t+1} - \hat{o}_{t+1}\|^2
+  + \beta\, D_{\mathrm{KL}}\!\left( q_\phi(\bar{\boldsymbol{T}} \mid o_{t+1}) \,\big\|\, \mathcal{N}(\boldsymbol{0}, \boldsymbol{I}) \right),
+  \label{eq:vae_loss}
+\end{equation}
+where $\hat{o}_{t+1}$ is the decoder reconstruction of the VAE input $o_{t+1}$ (the next-step observation and privileged information), $q_\phi(\cdot)$ is the encoder posterior that produces the latent $\bar{\boldsymbol{T}}$, and $\beta$ weights the KL regularization toward the standard normal prior $\mathcal{N}(\boldsymbol{0}, \boldsymbol{I})$.
 A mirror loss~\cite{abdolhosseini2019symmetric} is additionally applied to exploit left-right symmetry.
 
 Through this auxiliary training, the encoder learns to estimate current and future contact force changes using only noisy proprioceptive history.
 In particular, $\mathcal{L}_{\text{foot}}$ assigned to $z_{t,3:8}$ forces the encoder to estimate the current vertical contact forces and future contact forces of both feet.
-As a result, the encoder can capture early signals of contact force increase embedded in the proprioceptive history, providing the policy with information that enables proactive responses before the contact force reaches its peak.
+As a result, the encoder can capture early signals of contact force increase embedded in the proprioceptive history, providing the policy with information that enables preemptive responses before the contact force reaches its peak.
 During real-world deployment, the policy also operates only with proprioceptive observations and does not require separate force sensors.
 
 % ============================================================
@@ -88,7 +95,7 @@ During real-world deployment, the policy also operates only with proprioceptive 
 \label{sec:contact_force_reward}
 % ============================================================
 
-The core contribution of this project is to combine the current and future contact forces estimated in \ref{sec:loss_and_estimation} with a virtual spring reward to proactively suppress peak contact forces.
+The core contribution of this project is to combine the current and future contact forces estimated in \ref{sec:loss_and_estimation} with a virtual spring reward to preemptively suppress peak contact forces.
 Based on the estimated contact forces, the proposed reward encourages the robot to behave as if a virtual spring were attached to each foot, thereby enabling the policy to actively learn compliant landing behaviors.
 
 % First, the reference point for compliant landing is captured as the relative height $h_{d,i}$ of foot $i$ with respect to the base:
@@ -146,12 +153,12 @@ F_{z,0} = \alpha \cdot m \cdot g ,
 \end{equation}
 where $\alpha < 1.0$ makes the threshold lower than the normal single-support load, encouraging compliant behavior even during regular walking. When the current vertical contact force $F_{z,i}$ exceeds this reference force, a virtual spring displacement is generated in proportion to the excess force:
 \begin{equation}
-h_{\text{target},i} = h_{d,i} + \frac{\max(0,; F_{z,i} - F_{z,0})}{K}.
+h_{\text{target},i} = h_{d,i} + \frac{\max(0,\; F_{z,i} - F_{z,0})}{K}.
 \label{eq:spring_target}
 \end{equation}
 Since the foot is located below the base, increasing $h_{\text{target},i}$ encourages the policy to lower the base toward the foot by bending the knee, thereby absorbing impact. If $F_{z,i} \le F_{z,0}$, the displacement becomes zero, so unnecessary flexion is not induced under normal contact forces. The resulting reward is defined as a penalty on the difference between the actual and target relative heights:
 \begin{equation}
-r_{\text{spring}} = w_{\text{spring}} \sum_{i \in {L, R}}
+r_{\text{spring}} = w_{\text{spring}} \sum_{i \in \{L, R\}}
 \left(h_i - h_{\text{target},i}\right)^2 ,
 \label{eq:virtual_spring}
 \end{equation}
