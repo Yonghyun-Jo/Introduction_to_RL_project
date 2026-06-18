@@ -35,7 +35,7 @@ IsaacLab~\cite{mittal2023orbit}. Training is carried out across 4,096 parallel
 environments, and the policy is trained with Proximal Policy Optimization
 (PPO)~\cite{schulman2017ppo} at a control frequency of 50\,Hz. To ensure that the
 policy trained in simulation can cover the dynamics gap of the real robot, we apply
-domain randomization (DR); the randomized parameter ranges are summarized in
+domain randomization; the randomized parameter ranges are summarized in
 \tabref{tab:domain_rand}. 
 % Because the actuator model already incorporates an
 % LSTM-based actuator network that captures the real actuator dynamics, the motor

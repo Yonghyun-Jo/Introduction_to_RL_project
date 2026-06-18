@@ -115,7 +115,7 @@ The overall reward function consists of four categories: velocity tracking, cont
 The function and weight of each term are summarized in Table~\ref{tab:reward_summary}.
 
 For command linear and angular velocity tracking, we apply the exponential-kernel reward commonly used in reinforcement learning for legged robots~\cite{rudin2022learning, gu2024humanoidgym}.
-The contact-force control terms are centered on the virtual spring reward in Sec.~\ref{sec:contact_force_reward} and Eq.~\eqref{eq:virtual_spring}.
+The contact-force control terms are centered on the virtual spring reward in Section~\ref{sec:contact_force_reward} and Eq.~\eqref{eq:virtual_spring}.
 In addition, we include a contact force limit penalty, a foot slip penalty during stance, and a penalty that encourages the sole of the foot to remain parallel to the ground.
 The foot slip penalty is activated only during stance using the contact state indicator $c_i$.
 The gait pattern terms define swing and stance phases based on the gait phase $\phi_t$, with a gait period of $T_{\text{period}} = 0.8\,\mathrm{s}$ and a double-support ratio of 0.20.

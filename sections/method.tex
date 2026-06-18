@@ -5,7 +5,7 @@ For clarity, the main symbols and notations used throughout this section are sum
 \subsection{Observation, Action, and Policy Structure}
 % ============================================================
 
-This project formulates humanoid locomotion control as a partially observable Markov decision process (POMDP),
+This project formulates humanoid locomotion control as a partially observable Markov decision process,
 and trains the policy using Proximal Policy Optimization (PPO)~\cite{schulman2017ppo} and an asymmetric actor-critic framework~\cite{pinto2018asymmetric}.
 The overall network architecture is shown in \figref{fig:network}.
 
@@ -38,7 +38,7 @@ The actor outputs an action by combining the latent vector $\boldsymbol{z}_t$ wi
 The critic takes observations containing privileged information as input and estimates the state value; it is used only during simulation.
 
 % VAE추가 ==============================================
-As a training-time auxiliary, we use a Variational Autoencoder (VAE) to provide the compact regression target $\bar{\boldsymbol{T}}$ for the $\boldsymbol{z}_{t,9:38}$ region of the history encoder (Section~\ref{sec:loss_and_estimation}). The VAE encoder, which serves as the target encoder $f_\theta$, compresses the next-step observation $o_{t+1}$---the future proprioceptive observation together with privileged information such as friction, mass and CoM (Center of Mass) variations, motor parameters, and external forces---into a 30-dimensional latent, and the decoder reconstructs this input under a standard evidence lower bound (ELBO) objective. This simply yields a more compact and learnable target than the raw privileged information. The VAE is used only during training and is discarded at deployment, where the policy runs on the history encoder and actor with proprioceptive observations alone.
+As a training-time auxiliary, we use a Variational Autoencoder (VAE) to provide the compact regression target $\bar{\boldsymbol{T}}$ for the $\boldsymbol{z}_{t,9:38}$ region of the history encoder (Section~\ref{sec:loss_and_estimation}). The VAE encoder, which serves as the target encoder $f_\theta$, compresses the next-step observation $o_{t+1}$---the future proprioceptive observation together with privileged information such as friction, mass and center-of-mass variations, motor parameters, and external forces---into a 30-dimensional latent, and the decoder reconstructs this input under a standard evidence lower bound objective. This simply yields a more compact and learnable target than the raw privileged information. The VAE is used only during training and is discarded at deployment, where the policy runs on the history encoder and actor with proprioceptive observations alone.
 
 
 
@@ -95,51 +95,8 @@ During real-world deployment, the policy also operates only with proprioceptive 
 \label{sec:contact_force_reward}
 % ============================================================
 
-The core contribution of this project is to combine the current and future contact forces estimated in \ref{sec:loss_and_estimation} with a virtual spring reward to preemptively suppress peak contact forces.
+The core contribution of this project is to combine the current and future contact forces estimated in Section~\ref{sec:loss_and_estimation} with a virtual spring reward to preemptively suppress peak contact forces.
 Based on the estimated contact forces, the proposed reward encourages the robot to behave as if a virtual spring were attached to each foot, thereby enabling the policy to actively learn compliant landing behaviors.
-
-% First, the reference point for compliant landing is captured as the relative height $h_{d,i}$ of foot $i$ with respect to the base:
-% \begin{equation}
-% h_{d,i} = h_{\text{foot},i} - h_{\text{base}}
-% \label{eq:ref_capture}
-% \end{equation}
-% The contact state of each foot is tracked at every step, and the moment of transition from swing, or non-contact, to stance, or contact, is detected as the initial contact.
-% In this project, a foot is considered to be in contact with the ground when the vertical contact force exceeds the threshold of 5 N.
-% This reference position is maintained until a new initial contact occurs after the foot passes through another swing phase.
-
-% Next, the reference contact force is defined as follows:
-% \begin{equation}
-%   F_{z,0} = \alpha \cdot m \cdot g
-%   \label{eq:baseline_force}
-% \end{equation}
-% This reference force is applied independently to each foot as a fixed threshold and does not vary with the number of feet currently in contact with the ground.
-% The purpose is to lower the base height and absorb impact whenever the contact force applied to an individual foot exceeds the threshold, regardless of the support state.
-% By maintaining a consistent hardware protection criterion for each foot independent of the support configuration, the method suppresses impacts transmitted to the actuators and mechanical structure even under unexpected overload conditions.
-% In this study, $\alpha$ is set to be smaller than $1.0$ so that compliant behavior is continuously encouraged even during normal walking.
-% This makes the reference force lower than the normal load during single support, thereby inducing impact-absorbing behavior throughout locomotion.
-
-% When the current contact force exceeds the reference force, a virtual spring displacement is generated in proportion to the excess force:
-% \begin{equation}
-%   h_{\text{target},i} = h_{d,i} + \frac{\max(0,\; F_{z,i} - F_{z,0})}{K}
-%   \label{eq:spring_target}
-% \end{equation}
-% Since $h_{d,i}$ is negative, as the foot is located below the base, adding the positive displacement term $\max(0,\; F_{z,i} - F_{z,0})/K$ makes the target relative height closer to $0$ than $h_{d,i}$.
-% This indicates that the base should move closer to the foot, and the policy learns to achieve this by bending the knee to absorb impact.
-% When $F_{z,i} \le F_{z,0}$, the displacement becomes $0$, resulting in a one-sided spring that does not induce unnecessary flexion under normal contact forces below the reference force.
-
-% The final reward term is defined as the L2 error between the actual relative height and the target height:
-% \begin{equation}
-%   r_{\text{spring}} = w_{\text{spring}} \sum_{i \in \{L, R\}}
-%   \left(h_i - h_{\text{target},i}\right)^2
-%   \label{eq:virtual_spring}
-% \end{equation}
-% Here, $w_{\text{spring}}$ is set to a negative value so that a larger error reduces the reward, making this term a penalty.
-% This reward is applied only to the foot that is in contact with the ground during walking.
-
-% Although the proposed virtual spring reward is computed based on the estimated current contact force, the history encoder simultaneously predicts future contact forces, allowing the policy to recognize contact force increases in advance.
-% This enables the policy to learn a proactive landing strategy that bends the knee before the actual contact force reaches its peak, while adjusting the degree of compliant motion according to the change in contact force.
-% This means that robustness to disturbances is not learned as a separate behavior; rather, the compliance learned during normal walking generalizes to disturbance situations.
-% A method that penalizes contact force when it exceeds a threshold~\cite{gu2024dwl} can also lead to behaviors that avoid excessive contact forces, but because it does not explicitly specify compliant motion, the policy must search for such a strategy on its own.
 
 First, the reference point for compliant landing is captured as the relative height of foot $i$ with respect to the base:
 \begin{equation}
