@@ -12,6 +12,7 @@ The overall network architecture is shown in \figref{fig:network}.
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.9\textwidth]{figures/network_architecture.png}
+  \setcounter{figure}{2}
   \caption{Overall architecture of the proposed framework. Training path: the history encoder extracts a latent vector from proprioceptive history, which is split into supervised regions (velocity, foot force, target) and a free region. The critic uses privileged information for value estimation. Deployment path: only the history encoder and actor are deployed, requiring proprioception only.}
   \label{fig:network}
 \end{figure*}
@@ -42,13 +43,6 @@ As a training-time auxiliary, we use a Variational Autoencoder (VAE) to provide 
 
 
 In our training, this auxiliary target also led to slightly faster reward convergence~(\figref{fig:mean_reward_baseline_vs_vae}).
-
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=0.8\linewidth]{figures/mean_reward_baseline_vs_vae.png}
-    \caption{Mean reward comparison between policies trained without VAE and with VAE.}
-    \label{fig:mean_reward_baseline_vs_vae}
-\end{figure}
 
 %======================================================
 
