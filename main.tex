@@ -9,8 +9,20 @@
 \usepackage{booktabs}
 \usepackage{caption}
 \usepackage{float}
+
+\newsavebox{\pushfigbox}
 % --- 문서 시작 ---
 \begin{document}
+
+\savebox{\pushfigbox}{%
+\begin{minipage}{0.9\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{figures/push_img.png}
+  \refstepcounter{figure}\label{fig:push_recovery}
+
+  \vspace{4pt}
+  {\small \textbf{Fig.~\thefigure.} Push recovery sequence of the P73 Walker. From initial posture~(1), an external push displaces the robot~(2--3), which responds with a corrective step. At foot contact~(4), the virtual spring mechanism induces compliant knee flexion to absorb the impact. The robot recovers balance~(5) without force sensors or mechanical compliance.}
+\end{minipage}}
 
 % ============================================================
 % 제목부 (1단 배치)
@@ -26,9 +38,9 @@
 % 포함: motivation, contribution, originality, method, lessons, quantitative results
 % 참고문헌 인용 불가
 This project presents a contact force-aware reinforcement learning framework for compliant humanoid bipedal walking.
-The proposed framework estimates foot ground contact forces from proprioceptive history and directly incorporates the estimated force information into policy learning. 
+The proposed framework estimates foot ground contact forces from proprioceptive history and directly incorporates the estimated force information into policy learning.
 A history encoder is trained with auxiliary prediction losses to infer the current contact force and contact forces over a short future horizon, while a virtual spring reward encourages compliant landing motions by inducing knee flexion when the estimated contact force exceeds a reference level.
-Through this design, the policy learns to regulate swing foot landing and absorb impact forces during both nominal walking and disturbance recovery, without relying on mechanical compliance or force/torque sensor feedback. 
+Through this design, the policy learns to regulate swing foot landing and absorb impact forces during both nominal walking and disturbance recovery, without relying on mechanical compliance or force/torque sensor feedback.
 In simulation, the framework reduces the maximum foot contact force in both nominal walking and disturbance recovery, and the policy transfers to the real robot zero-shot for stable compliant walking and push recovery.
 Experimental videos can be found at {\urlstyle{same}\url{https://www.youtube.com/watch?v=uU9eGgM5_8w}}.
 
@@ -37,14 +49,7 @@ Experimental videos can be found at {\urlstyle{same}\url{https://www.youtube.com
 \vspace{12pt}
 
 \begin{center}
-\begin{minipage}{0.9\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/push_img.png}
-  \refstepcounter{figure}\label{fig:push_recovery}
-
-  \vspace{4pt}
-  {\small \textbf{Fig.~\thefigure.} Push recovery sequence of the P73 Walker. From initial posture~(1), an external push displaces the robot~(2--3), which responds with a corrective step. At foot contact~(4), the virtual spring mechanism induces compliant knee flexion to absorb the impact. The robot recovers balance~(5) without force sensors or mechanical compliance.}
-\end{minipage}
+\usebox{\pushfigbox}
 \end{center}
 
 \vspace{6pt}
