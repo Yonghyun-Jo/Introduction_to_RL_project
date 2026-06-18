@@ -2,12 +2,11 @@
 
 In this section, we validate the effectiveness of the proposed framework.
 We first describe the experimental setup and the baseline policies, and then
-quantitatively evaluate whether the history encoder can estimate the current and
-near-future foot contact forces from proprioceptive history alone.
+quantitatively evaluate whether the history encoder can estimate the current,
+near-future, and far-future foot contact forces from proprioceptive history alone.
 We next verify that, under disturbances, the estimated contact forces together with
 the virtual spring reward translate into a measurable suppression of the actual
-contact forces, and we confirm through a latent ablation analysis that the policy
-indeed exploits the contact force estimates.
+contact forces.
 Finally, we report the transfer of the learned policy to the real robot.
 
 \subsection{Experimental Setup}
@@ -43,6 +42,26 @@ domain randomization (DR); the randomized parameter ranges are summarized in
 % strength is randomized only conservatively, within $\pm 5\%$. All experiments in this
 % project are conducted in the simulation environment with this actuator model applied.
 
+\begin{table}[t]
+\caption{Domain Randomization Parameters}
+\label{tab:domain_rand}
+\centering
+\small
+\begin{tabular}{lcc}
+\toprule
+Parameter & Range & Unit \\
+\midrule
+Ground friction      & $[0.2, 1.4]$     & --  \\
+Link mass scale      & $[0.8, 1.2]$     & --  \\
+Base mass offset     & $[-5, 10]$       & kg  \\
+Base COM offset      & $\pm 0.10$       & m   \\
+Motor strength       & $[0.95, 1.05]$   & --  \\
+Push force (x, y)    & $\pm [30, 60]$   & N   \\
+Push duration        & $1.0$            & s   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \subsubsection{Compared Policies}
 
 We compare the following four policies. Apart from the contact force estimation and
@@ -69,7 +88,7 @@ identical across all policies.
 % ============================================================
 
 In this subsection, we verify whether the history encoder of the proposed framework
-can estimate the current foot ground contact force and predict the near- and far-future
+can estimate the current foot-ground contact force and predict the near- and far-future
 contact forces using proprioceptive history alone. To this end, we run 0.3\,m/s
 straight-line walking on flat ground for 60\,s across 64 parallel environments and
 compare the current ($t$), near-future ($t{+}20$--$100$\,ms), and far-future
@@ -86,6 +105,17 @@ The estimated vertical contact force is compared with the ground truth.}
 \small
 \input{tables/tab_force_estimation_accuracy}
 \end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/force_estimation_accuracy.png}
+  \caption{Contact force estimation accuracy vs.\ ground truth, by prediction
+    horizon. Each panel is a 2D histogram of estimated vs.\ actual vertical
+    foot force (red dashed: $y=x$). The estimator tracks ground truth closely
+    at all horizons ($R^2 \ge 0.92$); accuracy decreases with prediction
+    distance among the smoothed future targets (near $\to$ far).}
+  \label{fig:force_accuracy}
+\end{figure*}
 
 The contact force tracking results are presented in \tabref{tab:force_accuracy} and
 \figref{fig:force_accuracy}. We evaluate the estimation accuracy using the root mean
@@ -110,10 +140,10 @@ force with sufficient accuracy. This supports the reliability of the future cont
 \subsection{Contact Force Comparison under Disturbances}
 % ============================================================
 In this subsection, we verify whether the estimated contact force, combined with the
-virtual spring reward, can induce foot ground impact mitigation under disturbances.
+virtual spring reward, can induce foot-ground impact mitigation under disturbances.
 To emulate realistic operating scenarios, we apply periodic disturbances during long,
 continuous walking and compare the resulting statistical distributions of the
-foot ground contact force.
+foot-ground contact force.
 
 
 \subsubsection{Experimental Design}
@@ -129,6 +159,27 @@ we jointly analyze the contact force distribution over the entire walking sequen
 the transient response, which repeated trials of a single disturbance condition cannot
 capture.
 
+\begin{table}[t]
+\caption{Disturbance evaluation protocol, applied identically to all four policies.}
+\label{tab:eval_protocol}
+\centering
+\small
+\begin{tabular}{lc}
+\toprule
+Parameter & Value \\
+\midrule
+Terrain                   & Flat \\
+Command velocity          & $0.3$ m/s (forward) \\
+Push direction            & $\pm x,\ \pm y$ \\
+Push magnitude            & $30,\ 60$ N \\
+Push interval             & $10$ s \\
+Push duration             & $1.0$ s \\
+Repetitions per condition & $5$ \\
+Total pushes              & $40$ \\
+Total walking time        & $400$ s \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsubsection{Evaluation Metrics}
 
@@ -154,6 +205,16 @@ We use the following metrics for the contact force distribution analysis:
 \input{tables/tab_contact_force_stats}
 \end{table}
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/contact_force_loading_rate.png}
+  \caption{Loading rate $\dot{F}_z = dF_z/dt$ distribution under the disturbance
+    protocol. Each curve is the quantile function of the per-step positive
+    loading rate. CF-Est (Ours, red) is the lowest at every percentile, showing that
+    the proposed policy builds up contact force the most gradually --- the
+    signature of a learned compliant landing.}
+  \label{fig:loading_rate}
+\end{figure}
 
 \tabref{tab:contact_force_stats} and \figref{fig:loading_rate} present the contact force
 comparison of the four policies.

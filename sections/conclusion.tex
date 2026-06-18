@@ -7,7 +7,7 @@
 
 % 향후 연구에서는 착지 시 모터 토크나 지면반력기(force plate)와 같은 측정 가능한 지표를 통해 실제 로봇에서의 정량적 충격 완화 효과를 검증하고, height scan과 같은 외수용 정보를 결합하여 계단·경사 등 비평탄 지형으로 접촉력 인지 보행을 확장하며, 나아가 달리기·점프와 같이 충격이 큰 동적 동작으로의 적용을 진행할 예정이다.
 
-In this project, we proposed a contact-aware reinforcement learning framework for compliant bipedal locomotion. The proposed method estimates current and future foot ground contact forces from proprioceptive histories and utilizes the estimated forces within a virtual spring reward to induce preemptive compliant behavior.
+In this project, we proposed a contact-aware reinforcement learning framework for compliant bipedal locomotion. The proposed method estimates current and future foot-ground contact forces from proprioceptive histories and utilizes the estimated forces within a virtual spring reward to induce preemptive compliant behavior.
 
 % Unlike existing approaches that penalize contact forces or rely on preplanned foot trajectories, the proposed framework directly encourages compliant behavior, enabling effective mitigation of landing impacts not only during nominal locomotion but also under unexpected contacts caused by external disturbances. In comparative experiments under disturbance conditions, the proposed method achieved the lowest peak contact force and loading rate among the evaluated policies, including a baseline policy without contact-force estimation. Furthermore, latent ablation studies confirmed that the locomotion policy effectively exploits the estimated contact-force information
 

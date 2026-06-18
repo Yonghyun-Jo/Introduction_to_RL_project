@@ -5,14 +5,13 @@ For clarity, the main symbols and notations used throughout this section are sum
 \subsection{Observation, Action, and Policy Structure}
 % ============================================================
 
-This study formulates humanoid locomotion control as a partially observable Markov decision process (POMDP),
+This project formulates humanoid locomotion control as a partially observable Markov decision process (POMDP),
 and trains the policy using Proximal Policy Optimization (PPO)~\cite{schulman2017ppo} and an asymmetric actor-critic framework~\cite{pinto2018asymmetric}.
 The overall network architecture is shown in \figref{fig:network}.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.9\textwidth]{figures/network_architecture.png}
-  \setcounter{figure}{2}
   \caption{Overall architecture of the proposed framework. Training path: the history encoder extracts a latent vector from proprioceptive history, which is split into supervised regions (velocity, foot force, target) and a free region. The critic uses privileged information for value estimation. Deployment path: only the history encoder and actor are deployed, requiring proprioception only.}
   \label{fig:network}
 \end{figure*}
@@ -38,11 +37,18 @@ The actor outputs an action by combining the latent vector $\boldsymbol{z}_t$ wi
 The critic takes observations containing privileged information as input and estimates the state value; it is used only during simulation.
 
 % VAE추가 ==============================================
-Additionally, the framework employs a Variational Autoencoder (VAE) to construct the compact regression target $\bar{\boldsymbol{T}}$ that supervises the $\boldsymbol{z}_{t,9:38}$ region of the history encoder. The VAE encoder, which serves as the target encoder $f_\theta$, compresses the next-step observation $o_{t+1}$---comprising the future proprioceptive observation together with privileged information such as friction, mass and CoM (Center of Mass) variations, motor parameters, and external forces, which are available in simulation but not directly observable on the real robot---into a 30-dimensional latent distribution, and the decoder reconstructs this input from the sampled latent under a standard evidence lower bound (ELBO) objective. Through this reconstruction objective, the VAE latent captures the environmental conditions and robot dynamics in a compact form. The resulting latent is then used as the fixed regression target $\bar{\boldsymbol{T}}$ that the history encoder learns to predict from proprioceptive history alone, as detailed in Section~\ref{sec:loss_and_estimation}. During deployment, the VAE and privileged information are removed, and the policy operates only with the history encoder and actor using proprioceptive observations.
+As a training-time auxiliary, we use a Variational Autoencoder (VAE) to provide the compact regression target $\bar{\boldsymbol{T}}$ for the $\boldsymbol{z}_{t,9:38}$ region of the history encoder (Section~\ref{sec:loss_and_estimation}). The VAE encoder, which serves as the target encoder $f_\theta$, compresses the next-step observation $o_{t+1}$---the future proprioceptive observation together with privileged information such as friction, mass and CoM (Center of Mass) variations, motor parameters, and external forces---into a 30-dimensional latent, and the decoder reconstructs this input under a standard evidence lower bound (ELBO) objective. This simply yields a more compact and learnable target than the raw privileged information. The VAE is used only during training and is discarded at deployment, where the policy runs on the history encoder and actor with proprioceptive observations alone.
 
 
 
-The training reward comparison in \figref{fig:mean_reward_baseline_vs_vae} shows that the policy trained with VAE converges faster and achieves a higher mean reward than the policy trained without VAE, indicating improved learning efficiency and training performance.
+In our training, this auxiliary target also led to slightly faster reward convergence~(\figref{fig:mean_reward_baseline_vs_vae}).
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/mean_reward_baseline_vs_vae.png}
+    \caption{Mean reward comparison between policies trained without VAE and with VAE.}
+    \label{fig:mean_reward_baseline_vs_vae}
+\end{figure}
 
 %======================================================
 
@@ -74,15 +80,15 @@ $\mathcal{L}_{\text{aux}}$ is the auxiliary loss used to train each region of th
   \label{eq:aux_loss}
 \end{equation}
 
-$\bar{\boldsymbol{T}} = f_\theta(o_{t+1})$ denotes the 30-dimensional compressed representation produced by the target encoder (the VAE encoder) from the next-step observation $o_{t+1}$, which includes both future proprioceptive observations and privileged information such as motor strength, armature, and push force.
+$\bar{\boldsymbol{T}} = \mu_\phi(o_{t+1})$ denotes the 30-dimensional posterior mean produced by the target encoder (the VAE encoder) from the next-step observation $o_{t+1}$, which includes both future proprioceptive observations and privileged information such as motor strength, armature, and push force.
 The output of the target encoder is used as a fixed regression target, and gradients are not propagated to the target encoder during history encoder training.
 Instead, the target encoder (VAE) is trained by its own evidence lower bound objective $\mathcal{L}_{\text{VAE}}$:
 \begin{equation}
   \mathcal{L}_{\text{VAE}} = \|o_{t+1} - \hat{o}_{t+1}\|^2
-  + \beta\, D_{\mathrm{KL}}\!\left( q_\phi(\bar{\boldsymbol{T}} \mid o_{t+1}) \,\big\|\, \mathcal{N}(\boldsymbol{0}, \boldsymbol{I}) \right),
+  + \beta\, D_{\mathrm{KL}}\!\left( q_\phi(\boldsymbol{z} \mid o_{t+1}) \,\big\|\, \mathcal{N}(\boldsymbol{0}, \boldsymbol{I}) \right),
   \label{eq:vae_loss}
 \end{equation}
-where $\hat{o}_{t+1}$ is the decoder reconstruction of the VAE input $o_{t+1}$ (the next-step observation and privileged information), $q_\phi(\cdot)$ is the encoder posterior that produces the latent $\bar{\boldsymbol{T}}$, and $\beta$ weights the KL regularization toward the standard normal prior $\mathcal{N}(\boldsymbol{0}, \boldsymbol{I})$.
+where $\boldsymbol{z}\sim q_\phi(\cdot\mid o_{t+1})$ is the sampled latent, $\hat{o}_{t+1}$ is the decoder reconstruction of the VAE input $o_{t+1}$ (the next-step observation and privileged information), and $\beta$ weights the KL regularization toward the standard normal prior $\mathcal{N}(\boldsymbol{0}, \boldsymbol{I})$. The regression target $\bar{\boldsymbol{T}} = \mu_\phi(o_{t+1})$ used in Eq.~\eqref{eq:aux_loss} is taken as the posterior mean of the encoder.
 A mirror loss~\cite{abdolhosseini2019symmetric} is additionally applied to exploit left-right symmetry.
 
 Through this auxiliary training, the encoder learns to estimate current and future contact force changes using only noisy proprioceptive history.
@@ -151,7 +157,7 @@ This reference height is recorded at initial contact, defined as the transition 
 F_{z,0} = \alpha \cdot m \cdot g ,
 \label{eq:baseline_force}
 \end{equation}
-where $\alpha < 1.0$ makes the threshold lower than the normal single-support load, encouraging compliant behavior even during regular walking. When the current vertical contact force $F_{z,i}$ exceeds this reference force, a virtual spring displacement is generated in proportion to the excess force:
+where $\alpha < 1.0$ makes the threshold lower than the normal single-support load, encouraging compliant behavior even during nominal walking. When the current vertical contact force $F_{z,i}$ exceeds this reference force, a virtual spring displacement is generated in proportion to the excess force:
 \begin{equation}
 h_{\text{target},i} = h_{d,i} + \frac{\max(0,\; F_{z,i} - F_{z,0})}{K}.
 \label{eq:spring_target}
@@ -162,7 +168,7 @@ r_{\text{spring}} = w_{\text{spring}} \sum_{i \in \{L, R\}}
 \left(h_i - h_{\text{target},i}\right)^2 ,
 \label{eq:virtual_spring}
 \end{equation}
-where $w_{\text{spring}} < 0$, and the term is applied only to feet in contact with the ground. Because the history encoder also predicts future contact forces, the policy can anticipate contact force increases and learn to bend the knee before the actual force reaches its peak, allowing compliance learned during normal walking to generalize to disturbance situations.
+where $w_{\text{spring}} < 0$, and the term is applied only to feet in contact with the ground. Because the history encoder also predicts future contact forces, the policy can anticipate contact force increases and learn to bend the knee before the actual force reaches its peak, allowing compliance learned during nominal walking to generalize to disturbance situations.
 
 
 In addition to the proposed virtual spring reward, we use standard locomotion rewards for command tracking, gait regulation, and regularization.

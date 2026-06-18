@@ -28,7 +28,7 @@
 % 제목부 (1단 배치)
 % s============================================================
 \twocolumn[
-\titleen{Contacts Force Estimation-Guided Reinforcement Learning Framework for Compliant Humanoid Bipedal Walking}
+\titleen{Contact Force Estimation-Guided Reinforcement Learning Framework for Compliant Humanoid Bipedal Walking}
 
 \authoren{Yonghyun Jo, Sanghyuk Park, Richard J. Park, Hyunjun Choi, Sanghwa Hong}
 
@@ -38,7 +38,7 @@
 % 포함: motivation, contribution, originality, method, lessons, quantitative results
 % 참고문헌 인용 불가
 This project presents a contact force-aware reinforcement learning framework for compliant humanoid bipedal walking.
-The proposed framework estimates foot ground contact forces from proprioceptive history and directly incorporates the estimated force information into policy learning.
+The proposed framework estimates foot-ground contact forces from proprioceptive history and directly incorporates the estimated force information into policy learning.
 A history encoder is trained with auxiliary prediction losses to infer the current contact force and contact forces over a short future horizon, while a virtual spring reward encourages compliant landing motions by inducing knee flexion when the estimated contact force exceeds a reference level.
 Through this design, the policy learns to regulate swing foot landing and absorb impact forces during both nominal walking and disturbance recovery, without relying on mechanical compliance or force/torque sensor feedback.
 In simulation, the framework reduces the maximum foot contact force in both nominal walking and disturbance recovery, and the policy transfers to the real robot zero-shot for stable compliant walking and push recovery.

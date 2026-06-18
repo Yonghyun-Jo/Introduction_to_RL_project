@@ -85,29 +85,6 @@ $w_{\text{spring}}$ & Weight of the virtual spring reward term \\
 % Here, $h_{\text{target},i}$ denotes the target relative height of foot $i$, $F_{z,i}$ denotes the current vertical contact force, and $K$ denotes the virtual spring stiffness.
 % $h_i$ is the current relative height of foot $i$ with respect to the base, and
 
-\begin{table}[t]
-\caption{Disturbance evaluation protocol, applied identically to all four policies.}
-\label{tab:eval_protocol}
-\centering
-\small
-\begin{tabular}{lc}
-\toprule
-Parameter & Value \\
-\midrule
-Terrain                   & Flat \\
-Command velocity          & $0.3$ m/s (forward) \\
-Push direction            & $\pm x,\ \pm y$ \\
-Push magnitude            & $30,\ 60$ N \\
-Push interval             & $10$ s \\
-Push duration             & $1.0$ s \\
-Repetitions per condition & $5$ \\
-Total pushes              & $40$ \\
-Total walking time        & $400$ s \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-
 \section{Reward Function Details}
 \label{app:reward_function}
 
@@ -169,7 +146,7 @@ Termination       & $\mathbb{1}[\text{terminated}]$ & $-200$ \\
 % ============================================================
 
 The difference in actuator dynamics between simulation and the real robot is one of the main bottlenecks when transferring a policy trained in simulation to the real robot.
-Therefore, this study uses an actuator modeling method based on data collected from the real robot, so that the simulated actuators reproduce dynamic responses similar to those of the real actuators~\cite{hwangbo2019actuatornet}.
+Therefore, this project uses an actuator modeling method based on data collected from the real robot, so that the simulated actuators reproduce dynamic responses similar to those of the real actuators~\cite{hwangbo2019actuatornet}.
 
 First, an LSTM-based actuator network is trained to reproduce the nonlinearities caused by the parallel four-bar linkage structure and motor actuators in simulation.
 The bipedal robot used in this project includes parallel four-bar linkage structures at the knees and ankles, which create angle-dependent nonlinear torque transmission between the motor space and the joint space.
@@ -186,9 +163,9 @@ Finally, by using both the data-driven actuator network and the identified physi
 \label{sec:exp_ablation}
 % ============================================================
 
-In this subsection, we quantitatively analyze whether the proposed policy (CF-Est) actually
-exploits the foot ground contact-force estimates. We perform an ablation
-analysis~\cite{li2016understanding} that masks specific regions of the latent vector
+As a supplementary check, we probe whether the proposed policy (CF-Est) makes use of
+the foot-ground contact-force estimates. We perform a simple masking-based
+ablation~\cite{li2016understanding} that zeroes specific regions of the latent vector
 $z_t \in \mathbb{R}^{64}$ and measures the resulting change in action.
 
 \subsection{Masking-Based Ablation}
@@ -215,27 +192,6 @@ $(\sin\phi_t, \cos\phi_t)$ to compute a phase-aligned average.
 \figref{fig:latent_ablation} presents the per-region action contribution of the latent
 vector as a function of the gait phase.
 
-
-In \figref{fig:latent_ablation}(b), the contribution of the contact-force region peaks at the moment each foot touches down (the swing-to-stance transition, phase $\approx$6\%, 56\%),
-which coincides with the loading interval where the estimated contact force rises steeply.
-The importance then gradually decays through the stance phase even though the contact-force
-magnitude remains high, and drops to its minimum during double support (phase $\approx$50\%,
-95\%). This shows that the policy exploits the contact-force estimate most strongly and
-selectively at the loading moment when the landing impact occurs, in agreement with the
-impact-mitigation objective of this work.
-
-
-\section{Figures}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.8\linewidth]{figures/mean_reward_baseline_vs_vae.png}
-    \setcounter{figure}{1}
-    \caption{Mean reward comparison between policies trained without VAE and with VAE.}
-    \label{fig:mean_reward_baseline_vs_vae}
-\end{figure}
-\setcounter{figure}{3}
-
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/latent_ablation_gait_phase.png}
@@ -248,44 +204,11 @@ impact-mitigation objective of this work.
   \label{fig:latent_ablation}
 \end{figure}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/contact_force_loading_rate.png}
-  \caption{Loading rate $\dot{F}_z = dF_z/dt$ distribution under the disturbance
-    protocol. Each curve is the quantile function of the per-step positive
-    loading rate. CF-Est (Ours, red) is the lowest at every percentile, showing that
-    the proposed policy builds up contact force the most gradually --- the
-    signature of a learned compliant landing.}
-  \label{fig:loading_rate}
-\end{figure}
+In \figref{fig:latent_ablation}(b), the contribution of the contact-force region peaks at the moment each foot touches down (the swing-to-stance transition, phase $\approx$6\%, 56\%),
+which coincides with the loading interval where the estimated contact force rises steeply.
+The importance then gradually decays through the stance phase even though the contact-force
+magnitude remains high, and drops to its minimum during double support (phase $\approx$50\%,
+95\%). This is consistent with the policy drawing on the contact-force estimate around the
+loading moment of landing, in line with the impact-mitigation objective of this work.
 
-\begin{table}[t]
-\caption{Domain Randomization Parameters}
-\label{tab:domain_rand}
-\centering
-\small
-\begin{tabular}{lcc}
-\toprule
-Parameter & Range & Unit \\
-\midrule
-Ground friction      & $[0.2, 1.4]$     & --  \\
-Link mass scale      & $[0.8, 1.2]$     & --  \\
-Base mass offset     & $[-5, 10]$       & kg  \\
-Base COM offset      & $\pm 0.10$       & m   \\
-Motor strength       & $[0.95, 1.05]$   & --  \\
-Push force (x, y)    & $\pm [30, 60]$   & N   \\
-Push duration        & $1.0$            & s   \\
-\bottomrule
-\end{tabular}
-\end{table}
 
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{figures/force_estimation_accuracy.png}
-  \caption{Contact force estimation accuracy vs.\ ground truth, by prediction
-    horizon. Each panel is a 2D histogram of estimated vs.\ actual vertical
-    foot force (red dashed: $y=x$). The estimator tracks ground truth closely
-    at all horizons ($R^2 \ge 0.92$); accuracy decreases with prediction
-    distance among the smoothed future targets (near $\to$ far).}
-  \label{fig:force_accuracy}
-\end{figure*}
